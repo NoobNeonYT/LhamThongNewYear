@@ -95,8 +95,6 @@ function createClawController() {
   // Timers & animations
   let elapsed = 0;
   let swingTime = 0;
-  let idleTimer = 0;
-  let lastTickCeil = 99;
   let extendTimer = 0;
   let reelTimer = 0;
   let burstTimer = 0;
@@ -243,8 +241,6 @@ function createClawController() {
   function resetClawForSwing() {
     phase = 'swing';
     swingTime = Math.random() * Math.PI;
-    idleTimer = 0;
-    lastTickCeil = 99;
     extendTimer = 0;
     reelTimer = 0;
     burstTimer = 0;
@@ -999,9 +995,7 @@ function createClawController() {
 
   function drawPromptBanner(ctx) {
     if (phase !== 'swing' || !currentTurn) return;
-    const limit = isFast() ? 1.8 : 4.0;
-    const remain = Math.max(0, limit - idleTimer);
-    const label = `กด Space หรือคลิกเพื่อคีบ! (อัตโนมัติใน ${remain.toFixed(1)} วิ)`;
+    const label = 'กด Space หรือคลิกเพื่อคีบ!';
 
     ctx.save();
     ctx.font = `800 21px ${FONT_STACK}`;
@@ -1009,7 +1003,7 @@ function createClawController() {
     const pillW = Math.min(w - 40, textW + 40);
     const pillY = pivotY + 122;
 
-    ctx.fillStyle = remain <= 1.5 ? 'rgba(224, 49, 49, 0.92)' : 'rgba(36, 25, 54, 0.86)';
+    ctx.fillStyle = 'rgba(36, 25, 54, 0.86)';
     ctx.strokeStyle = '#ffd43b';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -1245,20 +1239,6 @@ function createClawController() {
         clawAngle = Math.sin(swingTime * swingSpeed) * (0.40 * Math.PI);
         hookX = pivotX + Math.sin(clawAngle) * 56;
         hookY = pivotY + Math.cos(clawAngle) * 56;
-
-        if (!historyOpen && currentTurn) {
-          idleTimer += dt;
-          const limit = fast ? 1.8 : 4.0;
-          const remain = limit - idleTimer;
-          const ceilSec = Math.ceil(remain);
-          if (remain <= 2.0 && ceilSec > 0 && ceilSec < lastTickCeil) {
-            lastTickCeil = ceilSec;
-            playTick();
-          }
-          if (idleTimer >= limit) {
-            fireClaw();
-          }
-        }
       } else if (phase === 'extend') {
         extendTimer += dt;
         const speed = isFast() ? 1100 : 740;
