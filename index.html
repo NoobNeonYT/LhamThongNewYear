@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>งานปีใหม่โรงเรียน — เกมจับฉลาก &amp; ชิงรางวัลใหญ่</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="topbar-left">
+        <div class="brand-badge">🎉 ปาร์ตี้ปีใหม่!</div>
+        <div id="header-student-count" class="count-pill">มาเรียน 40 / 40 คน</div>
+      </div>
+
+      <nav class="mode-nav" aria-label="เลือกโหมดเกม">
+        <button type="button" class="mode-btn active" data-mode="lobby">🏠 หน้าหลัก</button>
+        <button type="button" class="mode-btn" data-mode="claw">🎁 จับฉลากของขวัญ</button>
+        <button type="button" class="mode-btn" data-mode="arena">🏆 ชิงรางวัลใหญ่จากครู</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button type="button" id="btn-sound" class="util-btn" title="เปิดหรือปิดเสียง">🔊 เสียง: เปิด</button>
+        <button type="button" id="btn-fullscreen" class="util-btn" title="สลับเต็มจอ">⛶ เต็มจอ</button>
+        <button type="button" id="btn-admin" class="icon-btn" title="แผงควบคุมครู (Ctrl+Shift+A)" aria-label="แผงควบคุมครู">⚙️</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="hud-layer">
+        <div id="lobby-overlay">
+          <div class="lobby-banner">
+            <h1>🎊 สวัสดีปีใหม่! งานเลี้ยงโรงเรียน 🎊</h1>
+            <p class="lobby-sub">กดที่ตัวการ์ตูนให้เด้งสนุก หรือเลือกเกมด้านล่างเพื่อเริ่มงานได้เลย!</p>
+            <div class="lobby-actions">
+              <button type="button" class="cta-btn cta-claw" data-goto-mode="claw">🎁 เริ่มจับฉลากของขวัญ</button>
+              <button type="button" class="cta-btn cta-arena" data-goto-mode="arena">🏆 เริ่มชิงรางวัลใหญ่</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mode-overlay"></div>
+      </div>
+    </main>
+
+    <div id="admin-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" hidden>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="admin-modal-title">⚙️ แผงควบคุมครู</h2>
+          <button type="button" id="btn-admin-close" class="close-btn" aria-label="ปิดแผงควบคุม">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <section class="admin-section">
+            <h3>ตั้งค่าเกม</h3>
+            <div class="toggle-grid">
+              <label class="toggle-item">
+                <input type="checkbox" id="opt-exclude-winners">
+                <span>ตัดคนที่ได้รางวัลใหญ่แล้วออกในรอบถัดไป</span>
+              </label>
+              <label class="toggle-item">
+                <input type="checkbox" id="opt-fast-mode">
+                <span>โหมดเร่งเวลา (โหมดจับฉลากของขวัญ)</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <h3>ความคืบหน้า &amp; รีเซ็ต</h3>
+            <div class="reset-grid">
+              <div class="reset-card">
+                <div class="reset-info">
+                  <strong>🎁 จับฉลากของขวัญ</strong>
+                  <span id="admin-claw-status">จับแล้ว 0 / 40 คน</span>
+                </div>
+                <button type="button" id="btn-reset-claw" class="admin-btn btn-warn">🔄 รีเซ็ตจับฉลากของขวัญ</button>
+              </div>
+              <div class="reset-card">
+                <div class="reset-info">
+                  <strong>🏆 ชิงรางวัลใหญ่</strong>
+                  <span id="admin-arena-status">ได้รางวัลแล้ว 0 คน (เหลือมีสิทธิ์ 40 คน)</span>
+                </div>
+                <button type="button" id="btn-reset-arena" class="admin-btn btn-warn">🔄 รีเซ็ตผู้ได้รางวัลใหญ่</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-section">
+            <div class="section-head">
+              <h3>เช็กชื่อนักเรียน (ติ๊กถูก = ขาดเรียน)</h3>
+              <div class="section-head-actions">
+                <span id="admin-attendance-summary" class="mini-pill">มาเรียน 40 / 40 คน</span>
+                <button type="button" id="btn-all-present" class="admin-btn btn-good">มาครบทุกคน</button>
+              </div>
+            </div>
+            <div id="admin-student-grid" class="student-grid"></div>
+          </section>
+
+          <section class="admin-section">
+            <h3>เปลี่ยนรายชื่อนักเรียนทั้งหมด (บรรทัดละ 1 ชื่อ)</h3>
+            <textarea id="admin-names-input" rows="6" placeholder="น้องต้น ป.1&#10;น้องฟ้า ป.6&#10;..."></textarea>
+            <div class="names-actions">
+              <button type="button" id="btn-save-names" class="admin-btn btn-primary">💾 บันทึกรายชื่อใหม่</button>
+              <button type="button" id="btn-restore-default" class="admin-btn btn-soft">↩️ คืนค่ารายชื่อเริ่มต้น 40 คน</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="./js/avatar.js"></script>
+  <script src="./js/sfx.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/gameClaw.js"></script>
+  <script src="./js/gameArena.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
